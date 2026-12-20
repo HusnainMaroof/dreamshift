@@ -604,3 +604,23 @@ test('a side chat at work counts for its main task: its collision gets a card wh
   assert.deepEqual(cards(side.id), []);
   for (const t of [main, side, other]) store.updateTask(t.id, { status: 'archived', busy: false });
 });
+
+test('a Bot is never merged away: the card goes in the chat, which merges into the Bot', async () => {
+  for (const t of store.listTasks()) if (t.status !== 'archived') store.updateTask(t.id, { status: 'archived', busy: false });
+  const { botFrom } = await import('./bots.ts');
+  const chat = work('Layout fix', wt);
+  const bot = work('Layout Bot', wt);
+  const b = botFrom({ name: 'Layout', job: 'j' }, null, bot.id);
+  if ('error' in b) throw new Error(b.error);
+  store.updateTask(chat.id, { createdAt: bot.createdAt - 60_000 });
+  store.updateTask(bot.id, { bot: b, status: 'working', busy: true });
+  edit(chat.id, path.join(wt, 'src/layout.ts'));
+  edit(bot.id, path.join(wt, 'src/layout.ts'));
+  assert.equal(s.checkCollisions(Date.now() + 50 * 86_400_000), 1);
+  assert.deepEqual(cards(bot.id), [], 'no card in the newer Bot');
+  store.updateTask(bot.id, { status: 'input', busy: false });
+  assert.equal((await reply(chat.id, 'merge', cards(chat.id)[0].id)).status, 200);
+  assert.notEqual(store.getTask(bot.id)!.status, 'archived', 'the Bot goes on with both');
+  assert.equal(store.getTask(chat.id)!.status, 'archived');
+  for (const t of [chat, bot]) store.updateTask(t.id, { status: 'archived', busy: false });
+});

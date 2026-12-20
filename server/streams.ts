@@ -9,6 +9,7 @@
 // hub files like App.tsx are in almost every change), and edits on the trunk (main, master, the origin's default
 // branch), which many unrelated tasks make. A merge card whose pair no longer meets the rule closes by itself.
 import { activity, refOf } from './activity.ts';
+import { standingBot } from './bots.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EDIT_TOOLS, type GitPlace, gitOf, isTrunk } from './gitplace.ts';
@@ -298,7 +299,10 @@ export function checkCollisions(now = Date.now()): number {
       if (s.kept.includes(key)) continue;
       if (now - (s.proposed[key] ?? -Infinity) < PAIR_AGAIN) continue;
       if ([a, b].some((t) => openProposals(t.id).some((p) => p.proposal?.kind === 'merge'))) continue;
-      const [older, newer] = a.createdAt <= b.createdAt ? [a, b] : [b, a];
+      // Merge archives the newer task, and an archived Bot is an ended one (only End Bot ends a Bot): a chat merges
+      // into a Bot, never the other way, and two Bots get no card.
+      if (standingBot(a) && standingBot(b)) continue;
+      const [older, newer] = standingBot(a) ? [a, b] : standingBot(b) ? [b, a] : a.createdAt <= b.createdAt ? [a, b] : [b, a];
       proposeMerge(newer, older, c.reason, now);
       lastCard.set(person ?? '', now);
       made++;

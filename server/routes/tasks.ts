@@ -897,6 +897,13 @@ async function answerProposal(ctx: Ctx, task: Task, card: AskEv, choice: string,
       addEvent(task.id, { kind: 'status', text: 'Nothing to merge: the other chat is archived or gone.' });
       return { status: 200, body: { ok: true } };
     }
+    // Merge archives this task, and an archived Bot is an ended one: only End Bot ends a Bot (a card from before
+    // streams.ts sent a chat into the Bot instead).
+    if (standingBot(task)) {
+      patchEvent(task.id, card.id, { answered: true });
+      addEvent(task.id, { kind: 'status', text: 'A Bot is not merged into another chat: End Bot ends it.' });
+      return { status: 200, body: { ok: true } };
+    }
     if (!can(ctx, task, 'archive') || !can(ctx, into, 'reply')) return { status: 403, body: { error: deniedMessage(task, 'archive') } };
     // updateTask mutates the source in place. Keep its jobs before archiving it, including the
     // original state file for a routine that has already been through a merge.
