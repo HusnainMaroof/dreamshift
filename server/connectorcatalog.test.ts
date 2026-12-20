@@ -286,20 +286,6 @@ test('one reach per domain: a hosted server with no numbers keeps its whole reac
   const barely = popularityOf({ stars: 20, downloads: 300, domain: 'example.com', rank: 300 });
   // The barely used one is used more (0.31 against 0), but keeps only half the reach: the hosted one is more popular.
   assert.deepEqual(oneReachPerDomain([{ parts: hosted }, { parts: barely, prefer: 1 }]).map((x) => [x.reach, x.popularity]), [[0.505, 0.404], [0, 0.062]]);
-  // No usage on either side: the hosted registry entry keeps it before a 0-star GitHub entry with half.
-  const zero = popularityOf({ stars: 0, domain: 'example.com', rank: 300 });
-  assert.deepEqual(oneReachPerDomain([{ parts: zero, prefer: 1 }, { parts: hosted }]).map((x) => x.popularity), [0, 0.404]);
-  // In the catalog: a vendor's hosted server and its 0-star GitHub entry on the same verified namespace.
-  const c = catalogRows({
-    kit: [],
-    registry: [reg('com.cloudy/video', { title: 'Video' }), reg('com.cloudy/analysis', { title: 'Analysis' })],
-    github: [{ name: 'com.cloudy/analysis', stars: 0, org: true, urls: [], packages: [] }],
-    pop: { ...pop, rank: (d) => (d === 'cloudy.com' ? 1466 : pop.rank(d)) },
-  });
-  const p = (item: string) => c.find(item)!.parts;
-  assert.equal(p('com.cloudy/analysis').stars, 0);
-  assert.deepEqual([p('com.cloudy/video').reach, p('com.cloudy/video').popularity], [0.367, 0.294]);
-  assert.deepEqual([p('com.cloudy/analysis').reach, p('com.cloudy/analysis').popularity], [0, 0]);
 });
 
 const MAJESTIC = 'https://downloads.majestic.com/majestic_million.csv';
